@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="./estilos.css">
+</head>
+<body>
+    <div class="contenedor_inicio">
+        <div class="caja_inicio">
+            <div>
+                <h1>Posts</h1>
+                <a href="../perfil.html">Perfil</a>
+            </div>
+
+            <div id="contenedor" class="contenedor_posts"></div>
+        </div>
+    </div>
+</body>
+
+<script>
+
+    var contenedor = document.getElementById('contenedor')
+    var img_perfil = document.getElementById('img_perfil')
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        try{
+            const res = await fetch('https://back-twitter-peye.onrender.com/posts')
+
+            if(res.ok){
+                const posts = await res.json()
+                console.log(posts)
+
+                posts.forEach(post => {
+                    var titulo_post = post.titulo
+                    var imagen_post = post.imagen
+                    var contenido_post = post.contenido
+                    var nombre_usuario = post.usuario.nombre
+                    var foto_usuario = post.usuario.foto
+
+                    var caja_post = document.createElement('div')
+                    caja_post.className = 'caja_post'
+
+                    caja_post.innerHTML = `
+                        <div class='caja_info_post'>
+                            <img src=${foto_usuario} alt="">
+                            <p>${nombre_usuario}</p>
+                        </div>
+
+                        <div class='caja_conte_post'>
+                            <h3>${titulo_post}</h3>
+                            <span class="imagen_html"></span>
+                            <p>${contenido_post}</p>
+                        </div>
+                    ` 
+
+                    if(imagen_post){
+                        var imagen_html = caja_post.querySelector('.imagen_html')
+
+                        imagen_html.innerHTML = `
+                            <img src=${imagen_post} alt="">
+                        `
+                    }
+
+                    contenedor.appendChild(caja_post)
+                });
+            }
+        }
+        catch(error){
+            console.error('Error: ', error)
+        }
+    })
+
+</script>
+
+</html>

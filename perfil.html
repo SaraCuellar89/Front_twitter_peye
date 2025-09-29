@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="./estilos.css">
+</head>
+<body>
+
+    <div class="contenedor_perfil">
+        <div class="caja_perfil">
+            <div>
+                <div id="contenedor"></div>
+
+                <div>
+                    <button id="btn_cerrar_sesion">Cerrar Sesion</button>
+
+                    <a href="../Inicio.html">Inicio</a>
+                </div>
+            </div>
+
+
+            <main class="main_perfil">
+                <form onsubmit="guardarPost(event)">
+
+                    <input type="hidden" name="post_id" id="post_id">
+
+                    <input type="text" id="titulo" name="titulo" placeholder="Titulo">
+
+                    <input type="text" name="imagen" id="imagen" placeholder="imagen">
+
+                    <textarea name="contenido" id="contenido" placeholder="Contenido"></textarea>
+
+                    <button type="submit" id="btn_guardar_post">Subir</button>
+                </form>
+
+            
+                <div id="contenedor_posts" class="contenedor_posts_perfil"></div>
+            </main>
+        </div>
+    </div>
+
+</body>
+
+<script>
+
+    //Traer informacion de perfil de usuario
+    var contenedor = document.getElementById('contenedor')
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        try{
+            const res = await fetch('https://back-twitter-peye.onrender.com/mi_perfil', {
+                credentials: 'include'
+            })
+
+            if(res.ok){
+                const info = await res.json()
+                console.log(info)
+
+                var caja_info_usuario = document.createElement('div')
+                
+                caja_info_usuario.innerHTML = `
+                    <div class='caja_info_perfil'>
+                        <img src=${info.foto} alt="">
+                        <div>
+                            <p><strong>${info.nombre}</strong></p>
+                            <p>${info.correo}</p>
+                        </div>
+                    </div>
+
+                    <div id="caja_editar_post"></div>
+                `
+
+                contenedor.appendChild(caja_info_usuario)
+
+            }
+            else if(res.status === 401){
+                alert('Debes iniciar sesion')
+                location.href = '../inicio_sesion.html'
+            }
+            else{
+                alert('Error al cargar el perfil')
+            }
+        }
+        catch(error){
+            console.error('Error: ', error)
+        }
+    })
+
+
+    //Cerrar Sesion
+    var btn_cerrar_sesion = document.getElementById('btn_cerrar_sesion')
+
+    btn_cerrar_sesion.addEventListener('click', async () => {
+        try{
+            const res = await fetch('https://back-twitter-peye.onrender.com/cerrar_sesion', {
+                method:"POST",
+                credentials:"include"
+            })
+
+            const data = await res.json()
+
+            if(res.status === 201){
+                alert(data.message)
+                localStorage.clear()
+                sessionStorage.clear()
+                location.href = '../index.html'
+            }
+            else if(res.status === 500){
+                alert(data.message)
+            }
+        }
+        catch(error){
+            console.error('Error: ', error)
+        }
+    })
+
+
+
+    //Crear o actualizar un post
+    const guardarPost = async (e) => {
+        e.preventDefault()
+
+        try{
+            const datos = new FormData(e.target)
+            const objeto = Object.fromEntries(datos.entries())
+
+            if(objeto.post_id){
+
+                const confirmar = confirm('Seguro que quiere editar este post?')
+
+                if(!confirmar){
+                    return location.reload()
+                }
+
+                const res = await fetch(`https://back-twitter-peye.onrender.com/actualizar_post/${objeto.post_id}`, {
+                    method: "PUT",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify(objeto),
+                    credentials: "include"
+                });
+
+                const data = await res.json()
+
+                if(res.ok){
+                    alert(data.message)
+                    e.target.reset()
+                    document.getElementById('btn_guardar_post').innerText = "Subir"
+                    location.reload()
+                }
+                else{
+                    alert('No se pudo editar el post')
+                }
+
+            }
+            else{
+                const res = await fetch('https://back-twitter-peye.onrender.com/crear_post', {
+                    method:'POST',
+                    headers: {"Content-Type":"application/json"},
+                    body: JSON.stringify(objeto),
+                    credentials: "include"
+                })
+
+                if(res.status === 201){
+                    const texto = await res.text()
+                    alert(texto)
+                    e.target.reset() //Resetear el form
+                    location.reload()
+                }
+                else{
+                    alert('No se pudo crear el post')
+                }
+            }
+        }
+        catch(error){
+            console.error('Error: ', error)
+        }
+    }
+
+
+
+    //Listar posts
+    var contenedor_posts = document.getElementById('contenedor_posts')
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        try{
+            const perfil_res = await fetch('https://back-twitter-peye.onrender.com/mi_perfil', { 
+                credentials: 'include' 
+            });
+            const perfil = await perfil_res.json()
+
+            const usuarioId = perfil._id
+
+            const res = await fetch(`https://back-twitter-peye.onrender.com/posts_usuario/${usuarioId}`, {
+                credentials: 'include'
+            })
+
+            if(!res.ok){
+                contenedor_posts.innerText='No hay post'
+            }
+
+            const datos = await res.json()
+            console.log(datos)
+
+            datos.forEach(info => {
+                var caja_post = document.createElement('div')
+                caja_post.className = 'caja_post_perfil'
+
+                caja_post.innerHTML = `
+                    <div class='caja_info_post'>
+                        <img src=${perfil.foto} alt="">
+                        <p>${perfil.nombre}</p>
+                        <button onclick="Editar_Post('${info._id}')">Editar post</button>
+                        <button onclick="Eliminar_Post('${info._id}')">Eliminar post</button>
+                    </div>
+
+                    <div class='caja_conte_post'>
+                        <h3>${info.titulo}</h3>
+                        <span class="imagen_html"></span>
+                        <p>${info.contenido}</p>
+                    </div>
+                `
+
+                if(info.imagen){
+                    var imagen_html = caja_post.querySelector('.imagen_html')
+
+                    imagen_html.innerHTML = `
+                        <img src=${info.imagen} alt="">
+                    `
+                }
+
+                contenedor_posts.appendChild(caja_post) 
+            });
+        }
+        catch(error){
+            console.error('Error: ', error)
+        }
+    })
+
+    const Editar_Post = async (post_id) => {
+        try{
+            const res = await fetch(`https://back-twitter-peye.onrender.com/post_por_id/${post_id}`, {
+            credentials: "include"
+        })
+
+        const post = await res.json()
+
+        document.getElementById("post_id").value = post._id; 
+        document.getElementById("titulo").value = post.titulo;
+        document.getElementById("imagen").value = post.imagen || "";
+        document.getElementById("contenido").value = post.contenido;
+
+        document.getElementById("btn_guardar_post").innerText = "Editar";
+        }
+        catch(error){
+            console.error('Error: ', error)
+        }
+    }
+
+
+    //Eliminar Post
+    const Eliminar_Post = async (post_id) => {
+        try{
+
+            const confirmar = confirm('¿Esta seguro que quiere eliminar el post?')
+
+            if(!confirmar){
+                return
+            }
+
+            const res = await fetch(`https://back-twitter-peye.onrender.com/eliminar_post/${post_id}`, {
+                method:'DELETE',
+                credentials: 'include'
+            })
+
+            if(res.ok){
+                alert('Post eliminado')
+                location.reload()
+            }
+            else{
+                alert('No se pudo eliminar el post')
+            }
+        }
+        catch(error){
+            console.error('Error: ', error)
+        }
+    }
+
+</script>
+
+</html>

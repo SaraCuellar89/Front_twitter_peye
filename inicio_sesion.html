@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="./estilos.css">
+</head>
+<body>
+
+    <div class="contenedor_index">
+        <div class="caja_ini_sesion">
+            <h1>Iniciar Sesion</h1>
+
+            <form onsubmit="iniciarSesion(event)">
+                <label for="nombre">Nombre:</label>
+                <input type="text" name="nombre" id="nombre">
+
+                <label for="contrasena">Contraseña:</label>
+                <input type="password" name="contrasena" id="contrasena">
+
+                <button type="submit">Entrar</button>
+            </form>
+
+            <a href="../index.html">Inicio</a>
+        </div>
+    </div>
+    
+</body>
+
+<script>
+
+    iniciarSesion = async (e) => {
+        e.preventDefault()
+
+        try{
+            const datos = new FormData(e.target)
+            const objeto = Object.fromEntries(datos.entries()) //convierte los datos que envia el formulario en un objeto plano
+
+            const url = 'https://back-twitter-peye.onrender.com/iniciar_sesion'
+            const res = await fetch(url, {
+                method: "POST",
+                headers: {"Content-Type":"application/json"},
+                credentials: 'include',
+                body: JSON.stringify(objeto)
+            })
+
+            if(res.status === 200){
+                const texto = await res.text()
+                alert(texto)
+                e.target.reset() //Resetear el form
+                location.href = '../perfil.html'
+            }
+            else if(res.status === 404){
+                const texto = await res.text()
+                alert(texto)
+                e.target.reset() //Resetear el form
+            }
+            else if(res.status === 401){
+                const texto = await res.text()
+                alert(texto)
+                e.target.reset() //Resetear el form
+            }
+            
+        }
+        catch(error){
+            console.error('Error: ', error)
+        }
+    }
+
+
+</script>
+
+</html>
